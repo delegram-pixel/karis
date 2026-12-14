@@ -1,0 +1,23 @@
+# deps
+node_modules/
+.yarn/
+.pnp.*
+
+# next
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# env
+.env
+.env.local
+.env.*.local
+
+# misc
+.DS_Store
+*.log
+.vercel
+coverage/
+
+/src/generated/prisma
