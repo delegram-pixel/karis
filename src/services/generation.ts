@@ -109,7 +109,7 @@ export async function generatePostForStrategy(input: GenerateInput) {
   if (input.trigger === "SCHEDULED" && !strategy.isActive) {
     throw new AppError("STRATEGY_PAUSED", "Strategy is paused.");
   }
-  if (strategy.channel.status !== "CONNECTED") {
+  if (strategy.channel.status !== "CONNECTED" && strategy.channel.status !== "MANUAL") {
     throw new AppError("CHANNEL_DISCONNECTED", "The strategy's channel is not connected.");
   }
 

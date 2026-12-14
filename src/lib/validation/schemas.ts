@@ -135,4 +135,27 @@ export const inviteSchema = z.object({
   note: z.string().trim().max(140).optional().default(""),
 });
 
+/**
+ * A channel added without Google OAuth. The handle is the identity: "@name"
+ * or a full youtube.com/@name URL both normalise to "name".
+ */
+export const manualChannelSchema = z.object({
+  channelName: z.string().trim().min(2, "Enter the channel's name").max(120, "That name is too long"),
+  handle: z
+    .string()
+    .trim()
+    .transform((v) =>
+      v
+        .replace(/^(https?:\/\/)?(www\.|m\.)?youtube\.com\//i, "")
+        .replace(/^@+/, "")
+        .replace(/[?#/].*$/, "")
+        .toLowerCase(),
+    )
+    .pipe(z.string().regex(/^[a-z0-9._-]{3,30}$/, "Use the channel handle, e.g. @yourchannel"))
+    .refine(
+      (h) => !["channel", "c", "user", "watch", "shorts", "playlist", "results"].includes(h),
+      "Use the @handle, not a channel or video URL",
+    ),
+});
+
 export type StrategyInput = z.infer<typeof strategySchema>;

@@ -13,7 +13,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     db.post.count({ where: { userId: user.id, status: "PENDING_REVIEW" } }),
   ]);
 
-  const primary = channels.find((c) => c.status === "CONNECTED") ?? channels[0] ?? null;
+  const primary =
+    channels.find((c) => c.status === "CONNECTED") ??
+    channels.find((c) => c.status === "MANUAL") ??
+    channels[0] ??
+    null;
 
   return (
     <Shell

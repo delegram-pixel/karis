@@ -14,7 +14,8 @@ export default async function OverviewPage() {
   const data = await getOverview(user.id);
   const { counts, channels, pendingPosts, upcoming, recentPublished, notifications } = data;
 
-  const connected = channels.filter((c) => c.status === "CONNECTED").length;
+  const connected = channels.filter((c) => c.status === "CONNECTED" || c.status === "MANUAL").length;
+  const apiConnected = channels.filter((c) => c.status === "CONNECTED").length;
 
   return (
     <div className="mx-auto max-w-[1180px] space-y-10">
@@ -40,6 +41,7 @@ export default async function OverviewPage() {
           <>
             <span>
               channels <span className="text-ash-400">{connected}</span>
+              {apiConnected > 0 && <span className="text-ash-600"> · api {apiConnected}</span>}
             </span>
             <span>
               strategies <span className="text-ash-400">{counts.generated ? "active" : "none"}</span>
@@ -63,11 +65,11 @@ export default async function OverviewPage() {
       {connected === 0 && (
         <EmptyState
           eyebrow="Setup"
-          title="Connect a channel to start the pipeline"
-          description="Authorization is read-only until this project is granted publishing access. Tokens are sealed in the database and never sent to the browser."
+          title="Add a channel to start the pipeline"
+          description="Add the channel with Google, or by hand if you would rather not authorize anything. A manual channel stores no tokens, and everything is published manually — never simulated."
           action={
             <Link href={"/channels"}>
-              <Button variant="primary">Connect channel</Button>
+              <Button variant="primary">Add channel</Button>
             </Link>
           }
         />

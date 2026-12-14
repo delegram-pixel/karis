@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/require-user";
 import { listStrategies } from "@/services/strategies";
+import { isUsableChannel } from "@/services/channels";
 import { db } from "@/lib/db";
 import { env } from "@/lib/config";
 import { GeneratorForm } from "@/components/generator/generator-form";
@@ -33,7 +34,7 @@ export default async function GeneratorPage({
     }),
   ]);
 
-  const usable = strategies.filter((s) => s.channel.status !== "DISCONNECTED");
+  const usable = strategies.filter((s) => isUsableChannel(s.channel.status));
   const limit = account?.dailyGenerationLimit ?? 5;
   const configured = Boolean(env.GEMINI_API_KEY);
   const blocked = !configured || runsToday >= limit || usable.length === 0;

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth/require-user";
 import { listStrategies } from "@/services/strategies";
 import { listChannels } from "@/services/channels";
+import { isUsableChannel } from "@/services/channels";
 import { toggleStrategyAction, duplicateStrategyAction } from "@/server/actions/strategies";
 import { PageHeader, Panel } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ const frequencies: Record<string, string> = {
 export default async function StrategiesPage() {
   const user = await requireUser();
   const [strategies, channels] = await Promise.all([listStrategies(user.id), listChannels(user.id)]);
-  const usable = channels.filter((c) => c.status !== "DISCONNECTED");
+  const usable = channels.filter((c) => isUsableChannel(c.status));
 
   return (
     <div className="mx-auto max-w-[1180px] space-y-10">

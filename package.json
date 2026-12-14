@@ -8,7 +8,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "admin:bootstrap": "node scripts/bootstrap-admin.mjs",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:seed": "tsx prisma/seed.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
@@ -38,7 +40,9 @@
     "dotenv": "^18.0.10",
     "prisma": "7",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
+    "vite": "^8.4.3",
     "vitest": "^5.1.2"
   }
 }

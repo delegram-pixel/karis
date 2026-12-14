@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/require-user";
 import { getStrategy } from "@/services/strategies";
-import { listChannels } from "@/services/channels";
+import { isUsableChannel, listChannels } from "@/services/channels";
 import { deleteStrategyAction, updateStrategyAction } from "@/server/actions/strategies";
 import { StrategyForm } from "@/components/strategies/strategy-form";
 import { PageHeader, Meta } from "@/components/ui/page";
@@ -33,7 +33,7 @@ export default async function StrategyPage({
   }
 
   const channels = (await listChannels(user.id)).filter(
-    (c) => c.status !== "DISCONNECTED" || c.id === strategy.channelId,
+    (c) => isUsableChannel(c.status) || c.id === strategy.channelId,
   );
 
   return (

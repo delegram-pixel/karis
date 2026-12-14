@@ -18,11 +18,16 @@ export type SafeChannel = {
   channelName: string;
   channelHandle: string | null;
   avatarUrl: string | null;
-  status: "CONNECTED" | "NEEDS_RECONNECT" | "DISCONNECTED";
+  status: "CONNECTED" | "MANUAL" | "NEEDS_RECONNECT" | "DISCONNECTED";
   connectedAt: Date;
-  tokenExpiresAt: Date;
+  tokenExpiresAt: Date | null;
   lastSyncedAt: Date | null;
 };
+
+/** Channels that strategies and posts can actually use. */
+export function isUsableChannel(status: string) {
+  return status === "CONNECTED" || status === "MANUAL";
+}
 
 /** Explicit allowlist — sealed tokens never leave this module. */
 const SAFE_SELECT = {
@@ -51,7 +56,60 @@ export async function getChannel(userId: string, channelId: string) {
   return channel;
 }
 
+/**
+ * Adds a channel with no OAuth grant. Community-post write access is not
+ * available to ordinary projects anyway, so the manual path is the honest
+ * default — but this row can never publish through the API.
+ */
+export async function createManualChannel(
+  userId: string,
+  input: { channelName: string; handle: string },
+) {
+  const handle = input.handle;
+  const youtubeChannelId = `manual:${handle}`;
+
+  const existing = await db.channel.findUnique({
+    where: { youtubeChannelId },
+    select: { id: true, userId: true, status: true },
+  });
+  if (existing) {
+    throw existing.userId === userId
+      ? new AppError("CHANNEL_EXISTS", "That channel is already in your workspace.", "handle")
+      : new AppError("CHANNEL_TAKEN", "That channel is already connected to another account.", "handle");
+  }
+
+  const channel = await db.channel.create({
+    data: {
+      userId,
+      youtubeChannelId,
+      channelName: input.channelName,
+      channelHandle: `@${handle}`,
+      status: "MANUAL",
+      lastSyncedAt: new Date(),
+    },
+    select: SAFE_SELECT,
+  });
+
+  await audit({
+    userId,
+    entity: "channel",
+    entityId: channel.id,
+    action: "channel.add_manual",
+    metadata: { handle },
+  });
+
+  return channel;
+}
+
 export async function connectChannel(userId: string, tokens: GoogleTokens) {
+  const youtubeReadScope = "https://www.googleapis.com/auth/youtube.readonly";
+  if (!tokens.scope.split(/\s+/).includes(youtubeReadScope)) {
+    throw new AppError(
+      "YOUTUBE_SCOPE_MISSING",
+      "Google did not grant YouTube read access. Add the YouTube read-only scope to the OAuth consent screen, then reconnect.",
+    );
+  }
+
   const yt = await fetchMyChannel(tokens.access_token);
 
   const existing = await db.channel.findUnique({
@@ -62,14 +120,29 @@ export async function connectChannel(userId: string, tokens: GoogleTokens) {
     throw new AppError("CHANNEL_TAKEN", "That YouTube channel is already connected to another account.");
   }
 
+  // A hand-added channel for the same handle is upgraded rather than duplicated.
+  const manual =
+    !existing && yt.handle
+      ? await db.channel.findFirst({
+          where: {
+            userId,
+            status: "MANUAL",
+            channelHandle: { equals: yt.handle, mode: "insensitive" },
+          },
+          select: { id: true },
+        })
+      : null;
+
   const accessTokenSealed = seal(tokens.access_token);
   const refreshTokenSealed = tokens.refresh_token ? seal(tokens.refresh_token) : undefined;
   const tokenExpiresAt = new Date(Date.now() + tokens.expires_in * 1000);
+  const targetId = existing?.id ?? manual?.id;
 
-  const channel = existing
+  const channel = targetId
     ? await db.channel.update({
-        where: { id: existing.id },
+        where: { id: targetId },
         data: {
+          youtubeChannelId: yt.id,
           channelName: yt.title,
           channelHandle: yt.handle,
           avatarUrl: yt.thumbnail,
@@ -102,7 +175,7 @@ export async function connectChannel(userId: string, tokens: GoogleTokens) {
     userId,
     entity: "channel",
     entityId: channel.id,
-    action: existing ? "channel.reconnect" : "channel.connect",
+    action: existing ? "channel.reconnect" : manual ? "channel.upgrade_manual" : "channel.connect",
     metadata: { youtubeChannelId: yt.id },
   });
 
@@ -125,9 +198,10 @@ export async function disconnectChannel(userId: string, channelId: string) {
       where: { id: channel.id },
       data: {
         status: "DISCONNECTED",
-        accessTokenSealed: "",
+        accessTokenSealed: null,
         refreshTokenSealed: null,
         scope: null,
+        tokenExpiresAt: null,
       },
     }),
     // Nothing may publish through a channel that no longer exists.
@@ -159,8 +233,14 @@ export async function getValidAccessToken(userId: string, channelId: string) {
   });
   if (!channel) throw new AppError("CHANNEL_NOT_FOUND", "Channel not found.");
   if (channel.status === "DISCONNECTED") throw new AppError("CHANNEL_DISCONNECTED", "Channel is disconnected.");
+  if (channel.status === "MANUAL") {
+    throw new AppError("MANUAL_ONLY", "This channel was added without Google access — publish it manually.");
+  }
   if (channel.status === "NEEDS_RECONNECT") {
     throw new AppError("NEEDS_RECONNECT", "YouTube access expired — reconnect the channel.");
+  }
+  if (!channel.accessTokenSealed || !channel.tokenExpiresAt) {
+    throw new AppError("MANUAL_ONLY", "This channel has no YouTube grant — publish it manually.");
   }
 
   if (channel.tokenExpiresAt.getTime() - Date.now() > 5 * 60_000) {
@@ -197,7 +277,7 @@ export async function getValidAccessToken(userId: string, channelId: string) {
 
   if (updated.count !== 1) {
     const fresh = await db.channel.findUnique({ where: { id: channel.id }, select: { accessTokenSealed: true } });
-    if (fresh) return open(fresh.accessTokenSealed);
+    if (fresh?.accessTokenSealed) return open(fresh.accessTokenSealed);
   }
 
   return refreshed.access_token;
@@ -216,7 +296,7 @@ async function markNeedsReconnect(userId: string, channelId: string) {
 }
 
 /** Whether the connected grant allows community post creation. */
-export function channelCanPublish(channel: { status: string; scope: string | null }) {
+export function channelCanPublish(channel: { status: string; scope?: string | null }) {
   if (channel.status !== "CONNECTED") return false;
   if (!env.youtubeCommunityPostsEnabled) return false;
   return Boolean(channel.scope?.includes("youtube.force-ssl") || channel.scope?.includes("youtube"));

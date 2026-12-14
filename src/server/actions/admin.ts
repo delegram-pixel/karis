@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireUser, requireAdmin } from "@/lib/auth/require-user";
 import { disconnectChannel } from "@/services/channels";
 import { createInvitation, revokeInvitation } from "@/services/invitations";
@@ -101,7 +102,7 @@ export async function deleteAccountAction(_prev: FormState, formData: FormData):
   } catch (error) {
     return { ok: false, message: messageFor(error), field: fieldFor(error) };
   }
-  return { ok: true, message: "Account deleted." };
+  redirect("/login?account=deleted");
 }
 
 export async function markNotificationsReadAction(): Promise<void> {

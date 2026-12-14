@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/require-user";
-import { listChannels } from "@/services/channels";
+import { isUsableChannel, listChannels } from "@/services/channels";
 import { createStrategyAction } from "@/server/actions/strategies";
 import { StrategyForm } from "@/components/strategies/strategy-form";
 import { PageHeader } from "@/components/ui/page";
@@ -12,7 +12,7 @@ export const metadata = { title: "New strategy" };
 
 export default async function NewStrategyPage() {
   const user = await requireUser();
-  const channels = (await listChannels(user.id)).filter((c) => c.status !== "DISCONNECTED");
+  const channels = (await listChannels(user.id)).filter((c) => isUsableChannel(c.status));
 
   if (channels.length === 0) {
     return (

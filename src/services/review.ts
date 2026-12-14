@@ -29,7 +29,7 @@ export async function getPost(userId: string, postId: string) {
   const post = await db.post.findFirst({
     where: { id: postId, userId },
     include: {
-      channel: { select: { id: true, channelName: true, channelHandle: true, avatarUrl: true, status: true } },
+      channel: { select: { id: true, channelName: true, channelHandle: true, avatarUrl: true, status: true, scope: true, youtubeChannelId: true } },
       strategy: { select: { id: true, name: true, hashtags: true } },
       publishingAttempts: { orderBy: { attemptNo: "desc" }, take: 5 },
     },

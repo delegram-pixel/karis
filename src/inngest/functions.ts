@@ -18,7 +18,7 @@ export const scanGeneration = inngest.createFunction(
           deletedAt: null,
           generationFrequency: { not: "MANUAL" },
           nextRunAt: { lte: new Date() },
-          channel: { status: "CONNECTED" },
+          channel: { status: { in: ["CONNECTED", "MANUAL"] } },
         },
         select: { id: true, userId: true, postsPerRun: true, nextRunAt: true, generationFrequency: true },
         take: 50,

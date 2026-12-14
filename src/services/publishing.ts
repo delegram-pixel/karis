@@ -65,6 +65,16 @@ export async function publishPost(postId: string): Promise<PublishResult> {
     return { status: "FAILED", message: "Channel disconnected." };
   }
 
+  // A hand-added channel has no grant. Do not claim or call the API for it.
+  if (post.channel.status === "MANUAL") {
+    await release(
+      post.id,
+      post.status,
+      "This channel is manual-only — publish the approved text on YouTube, then confirm it here.",
+    );
+    return { status: "MANUAL_REQUIRED", message: "Manual-only channel." };
+  }
+
   // 3. access — before claiming, so a revoked grant does not burn a claim
   let accessToken: string;
   try {
@@ -72,6 +82,10 @@ export async function publishPost(postId: string): Promise<PublishResult> {
   } catch (error) {
     if (error instanceof AppError && error.code === "NEEDS_RECONNECT") {
       await release(post.id, post.status, "YouTube access expired — reconnect the channel.");
+      return { status: "MANUAL_REQUIRED", message: error.message };
+    }
+    if (error instanceof AppError && error.code === "MANUAL_ONLY") {
+      await release(post.id, post.status, error.message);
       return { status: "MANUAL_REQUIRED", message: error.message };
     }
     return { status: "RETRY", message: error instanceof Error ? error.message : "Token refresh failed." };

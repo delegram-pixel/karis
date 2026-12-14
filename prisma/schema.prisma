@@ -24,7 +24,10 @@ enum UserStatus {
 }
 
 enum ChannelStatus {
+  /// OAuth grant present; API publishing possible only with the right scope.
   CONNECTED
+  /// Added by hand. No tokens, so posts can only be published manually.
+  MANUAL
   NEEDS_RECONNECT
   DISCONNECTED
 }
@@ -189,10 +192,10 @@ model Channel {
   channelName      String
   channelHandle    String?
   avatarUrl        String?
-  accessTokenSealed  String
+  accessTokenSealed  String?
   refreshTokenSealed String?
   scope              String?
-  tokenExpiresAt     DateTime
+  tokenExpiresAt     DateTime?
   status             ChannelStatus @default(CONNECTED)
   connectedAt        DateTime      @default(now())
   lastSyncedAt       DateTime?

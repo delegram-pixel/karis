@@ -4,6 +4,7 @@ import { AppError } from "@/lib/errors";
 import type { strategySchema } from "@/lib/validation/schemas";
 import type { z } from "zod";
 import { nextRunAfter } from "@/services/generation";
+import { isUsableChannel } from "@/services/channels";
 import { audit } from "@/services/audit";
 
 type StrategyInput = z.infer<typeof strategySchema>;
@@ -37,8 +38,14 @@ async function assertChannel(userId: string, channelId: string) {
     select: { id: true, status: true },
   });
   if (!channel) throw new AppError("CHANNEL_NOT_FOUND", "Channel not found.", "channelId");
-  if (channel.status === "DISCONNECTED") {
-    throw new AppError("CHANNEL_DISCONNECTED", "Reconnect that channel first.", "channelId");
+  if (!isUsableChannel(channel.status)) {
+    throw new AppError(
+      "CHANNEL_UNAVAILABLE",
+      channel.status === "NEEDS_RECONNECT"
+        ? "Reconnect that channel with Google before using it."
+        : "That channel is disconnected. Add or reconnect it first.",
+      "channelId",
+    );
   }
   return channel;
 }
