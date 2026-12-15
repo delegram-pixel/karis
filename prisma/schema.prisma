@@ -261,6 +261,10 @@ model Post {
   content     String @db.Text
   contentHash String
 
+  // Publishing metadata, never part of the post body: YouTube only links
+  // mentions picked from its own dropdown, so pasted @handles are dead text.
+  mentions String[] @default([])
+
   status     PostStatus @default(PENDING_REVIEW)
   scheduledAt DateTime?
 

@@ -128,7 +128,7 @@ User 1───n Notification                  User 1───n AuditLog
 
 **ContentStrategy** — `id`, `userId`, `channelId`, `name`, `description`, `instructions` (text), `tone` (enum), `categories` (string[]), `hashtags` (string[]), `mentions` (string[], validated `@handle`), `generationFrequency` (`MANUAL|DAILY|EVERY_6H|WEEKLY`), `postsPerRun` (1–3), `nextRunAt?`, `lastGeneratedAt?`, `isActive`, `createdAt`, `updatedAt`, soft `deletedAt?`
 
-**Post** — `id`, `userId`, `channelId`, `strategyId?`, `content`, `status` (enum below), `scheduledAt?`, `approvedAt?`, `approvedByUserId?`, `publishingMethod?` (`API|MANUAL`), `publishedAt?`, `youtubePostId?` (unique when set), `errorMessage?`, `failureKind?` (`RETRYABLE|PERMANENT`), `publishClaimId?`, `publishClaimExpiresAt?`, `publishAttemptCount`, `createdAt`, `updatedAt`
+**Post** — `id`, `userId`, `channelId`, `strategyId?`, `content`, `mentions` (string[], publishing metadata — never in the body), `status` (enum below), `scheduledAt?`, `approvedAt?`, `approvedByUserId?`, `publishingMethod?` (`API|MANUAL`), `publishedAt?`, `youtubePostId?` (unique when set), `errorMessage?`, `failureKind?` (`RETRYABLE|PERMANENT`), `publishClaimId?`, `publishClaimExpiresAt?`, `publishAttemptCount`, `createdAt`, `updatedAt`
 
 **GenerationRun** — `id`, `strategyId`, `userId`, `postId?`, `trigger` (`SCHEDULED|MANUAL`), `status` (`PENDING|SUCCEEDED|FAILED`), `model`, `inputTokens?`, `outputTokens?`, `latencyMs?`, `errorCode?`, `errorMessage?`, `createdAt`
 
@@ -251,10 +251,11 @@ Trigger:      manual (Post Generator)  |  Inngest cron (see §8)
       responseMimeType text, AbortSignal timeout 30s, 1 retry on 5xx/429 handled by Inngest
    5. validate (zod + rules):
         non-empty · length ≤ max · no markdown fences/# headings · URL allowlist
-        hashtags == user's set (strip invented ones) · mentions ⊆ user's allowlist
-        (strip any @handle the model invented — never publish an unapproved handle)
+        hashtags == user's set (strip invented ones)
+        strip every @handle from the body (pasted mentions never link on YouTube);
+        the strategy's mention list is stored on the post as tag metadata instead
         reject if ≥ 92% shingle overlap with any of the last 10 posts → 1 regeneration attempt
-   6. persist: Post(status=PENDING_REVIEW) + GenerationRun(SUCCEEDED, tokens, latency)
+   6. persist: Post(status=PENDING_REVIEW, mentions=strategy.mentions) + GenerationRun(SUCCEEDED, tokens, latency)
    7. strategy.lastGeneratedAt = now (and nextRunAt = now + frequency when scheduled)
    8. notify: in-app Notification "New post ready for review"
 ```
@@ -349,7 +350,7 @@ interface PublishingPort {
    exhausted → status=FAILED + Notification "needs your attention"
 ```
 
-**Manual fallback flow:** `/review/[id]` shows the approved content in a copy-optimized panel with the channel name/handle, "Copy post" (clipboard + toast), and **"I've published it on YouTube"** — a two-step confirm (dialog states the exact channel and that we cannot verify it) which sets `PUBLISHED`, `publishingMethod=MANUAL`, `publishedAt=now`, and `PublishingAttempt(method=MANUAL, status=SUCCEEDED)`. Nothing is marked published without that click.
+**Manual fallback flow:** `/review/[id]` shows the approved content in a copy-optimized panel with the channel name/handle, "Copy post" (clipboard + toast), the post's tag checklist (copy a bare handle, type `@` in YouTube, paste, pick the channel), and **"I've published it on YouTube"** — a two-step confirm (dialog states the exact channel and that we cannot verify it) which sets `PUBLISHED`, `publishingMethod=MANUAL`, `publishedAt=now`, and `PublishingAttempt(method=MANUAL, status=SUCCEEDED)`. Nothing is marked published without that click.
 
 ---
 
@@ -376,7 +377,7 @@ EMAIL_FROM="Karis <noreply@yourdomain.com>"
 
 # Gemini
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 MAX_POST_CHARS=1000
 GEMINI_TIMEOUT_MS=30000
 

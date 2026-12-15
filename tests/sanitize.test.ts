@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isTooSimilar, sanitizePost, similarity } from "@/lib/generation/sanitize";
 
-const opts = { hashtags: ["buildinpublic", "shipping"], mentions: ["teammate"], maxChars: 1000 };
+const opts = { hashtags: ["buildinpublic", "shipping"], maxChars: 1000 };
 
 describe("sanitizePost", () => {
   it("strips markdown scaffolding", () => {
@@ -30,12 +30,12 @@ describe("sanitizePost", () => {
     expect(result.content).toContain("#buildinpublic #shipping");
   });
 
-  it("removes unapproved @mentions but keeps allowed ones", () => {
+  it("keeps the body free of @handles but reports them", () => {
     const result = sanitizePost("Thanks @teammate and @stranger for the help.", opts);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.content).toContain("@teammate");
-    expect(result.content).not.toContain("@stranger");
+    expect(result.content).not.toContain("@");
+    expect(result.issues.join(" ")).toContain("teammate");
     expect(result.issues.join(" ")).toContain("stranger");
   });
 

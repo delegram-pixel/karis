@@ -61,10 +61,10 @@ function buildPrompt(input: {
     "- Plain text only. No markdown, no headings, no bullet lists, no code blocks, no emoji spam.",
     "- 2 to 5 sentences, or two short paragraphs. Under 900 characters.",
     "- Never invent links, giveaways, dates or numbers you were not given.",
-    "- Never mention a channel handle other than the ones listed below.",
+    "- Do not write @handles or channel tags. Tagging happens outside the post.",
     strategy.mentions.length
-      ? `- Allowed mentions (use at most two, only if natural): ${strategy.mentions.map((m) => `@${m}`).join(", ")}`
-      : "- Do not @mention anyone.",
+      ? `- These channels may be tagged by the publisher: ${strategy.mentions.map((m) => `@${m}`).join(", ")}. Do not write their handles in the text.`
+      : "- Do not tag or mention anyone.",
     strategy.hashtags.length
       ? `- Do not write hashtags. They are appended automatically: ${strategy.hashtags.map((h) => `#${h}`).join(" ")}`
       : "- Do not use hashtags.",
@@ -163,7 +163,6 @@ export async function generatePostForStrategy(input: GenerateInput) {
 
     const sanitized = sanitizePost(result.text, {
       hashtags: strategy.hashtags,
-      mentions: strategy.mentions,
       maxChars: env.MAX_POST_CHARS,
     });
     if (!sanitized.ok) {
@@ -200,6 +199,7 @@ export async function generatePostForStrategy(input: GenerateInput) {
         strategyId: strategy.id,
         content: accepted.content,
         contentHash: hashContent(accepted.content),
+        mentions: strategy.mentions,
         status: "PENDING_REVIEW",
       },
       select: { id: true },

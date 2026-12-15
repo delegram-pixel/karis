@@ -5,7 +5,6 @@
 
 export type SanitizeOptions = {
   hashtags: string[];
-  mentions: string[];
   maxChars: number;
 };
 
@@ -15,6 +14,7 @@ export type SanitizeResult =
 
 const FENCE = /```[a-zA-Z]*\n?/g;
 const HEADING = /^#{1,6}\s+/gm;
+const MENTION = /@([A-Za-z0-9._-]{2,64})/g;
 
 export function sanitizePost(raw: string, opts: SanitizeOptions): SanitizeResult {
   const issues: string[] = [];
@@ -30,15 +30,15 @@ export function sanitizePost(raw: string, opts: SanitizeOptions): SanitizeResult
   // Collapse runs of blank lines (models love three).
   text = text.replace(/\n{3,}/g, "\n\n");
 
-  // Strip any handle the user did not authorise.
-  const allowedMentions = new Set(opts.mentions.map((m) => m.toLowerCase()));
-  const invented: string[] = [];
-  text = text.replace(/@([A-Za-z0-9._-]{2,64})/g, (match, handle: string) => {
-    if (allowedMentions.has(handle.toLowerCase())) return match;
-    invented.push(handle);
+  // Pasted @handles never become linked mentions on YouTube — only handles
+  // picked from its composer dropdown do. Keep the body clean; the strategy's
+  // mention list travels with the post as publishing metadata instead.
+  const found: string[] = [];
+  text = text.replace(MENTION, (_match, handle: string) => {
+    found.push(handle);
     return "";
   });
-  if (invented.length) issues.push(`removed unauthorised mentions: ${invented.join(", ")}`);
+  if (found.length) issues.push(`moved @mentions out of the body: ${found.join(", ")}`);
 
   // Normalise hashtags: drop invented ones, enforce the user's set exactly once.
   const wanted = opts.hashtags.map((h) => h.replace(/^#+/, "").toLowerCase());

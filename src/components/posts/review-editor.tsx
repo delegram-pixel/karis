@@ -55,6 +55,11 @@ export function ReviewEditor({
         {saveState.message && (
           <Alert tone={saveState.ok ? "success" : "error"}>{saveState.message}</Alert>
         )}
+        {!locked && /@[A-Za-z0-9._-]{2,64}/.test(content) && (
+          <p className="font-mono text-[10px] leading-relaxed uppercase tracking-[0.06em] text-ash-600">
+            youtube won&apos;t link pasted @handles — use the tag checklist beside this post instead
+          </p>
+        )}
         {!locked && (
           <div className="flex flex-wrap items-center gap-2">
             <SubmitButton variant="secondary" pendingLabel="Saving" disabled={!dirty}>

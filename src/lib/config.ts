@@ -18,13 +18,16 @@ const schema = z.object({
   RESEND_API_KEY: optionalString,
 
   GEMINI_API_KEY: optionalString,
-  GEMINI_MODEL: z.preprocess(emptyToUndefined, z.string().default("gemini-2.5-flash")),
+  GEMINI_MODEL: z.preprocess(emptyToUndefined, z.string().default("gemini-3.5-flash-lite")),
   MAX_POST_CHARS: z.coerce.number().int().min(100).max(5000).default(1000),
   GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30_000),
 
   GOOGLE_CLIENT_ID: optionalString,
   GOOGLE_CLIENT_SECRET: optionalString,
   GOOGLE_REDIRECT_URI: optionalString,
+  // Optional: channel search for the mention picker. Without it, a connected
+  // channel's OAuth token is used; without either, handles are typed by hand.
+  YOUTUBE_API_KEY: optionalString,
 
   INNGEST_EVENT_KEY: optionalString,
   INNGEST_SIGNING_KEY: optionalString,

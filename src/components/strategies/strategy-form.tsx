@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { idleState, type FormState } from "@/server/form-state";
 import { Alert, SubmitButton } from "@/components/ui/form";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
+import { MentionPicker } from "@/components/strategies/mention-picker";
 
 type Channel = { id: string; channelName: string; channelHandle: string | null; status: string };
 
@@ -131,13 +132,8 @@ export function StrategyForm({
                 placeholder="#buildinpublic, #shipping"
               />
             </Field>
-            <Field label="Mention handles" hint="only these are ever @mentioned" htmlFor="mentions">
-              <Input
-                id="mentions"
-                name="mentions"
-                defaultValue={(defaults.mentions ?? []).join(", ")}
-                placeholder="@teammate, @guest"
-              />
+            <Field label="Mention handles" hint="search or type · max 5" htmlFor="mentions">
+              <MentionPicker defaultValue={defaults.mentions ?? []} />
             </Field>
           </div>
         </div>

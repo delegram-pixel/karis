@@ -14,6 +14,7 @@ import {
 } from "@/server/actions/review";
 import { ReviewEditor } from "@/components/posts/review-editor";
 import { CopyButton } from "@/components/posts/copy-button";
+import { TagChecklist } from "@/components/posts/tag-checklist";
 import { PageHeader } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -192,6 +193,7 @@ export default async function PostPage({
                     <span className="text-ash-400">{post.channel?.channelName ?? post.channelLabel}</span>, then
                     confirm. We can&apos;t verify it for you.
                   </p>
+                  <TagChecklist handles={post.mentions} />
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <CopyButton text={post.content} />
                     <form action={confirmManualPublishAction}>
