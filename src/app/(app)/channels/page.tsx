@@ -66,8 +66,8 @@ export default async function ChannelsPage({
             </span>
             <span>
               api publishing{" "}
-              <span className={env.youtubeCommunityPostsEnabled ? "text-lime-400" : "text-ash-400"}>
-                {env.youtubeCommunityPostsEnabled ? "enabled" : "manual only"}
+              <span className={env.youtubeCommunityPostsEnabled ? "text-amber-400" : "text-ash-400"}>
+                {env.youtubeCommunityPostsEnabled ? "configured · access required" : "manual only"}
               </span>
             </span>
           </>
@@ -172,7 +172,8 @@ export default async function ChannelsPage({
           <p>
             <span className="text-bone">API path.</span> Only used when this project has actual community-post
             write access and this channel was connected with Google. The backend re-checks approval, channel
-            state and the content hash immediately before every attempt.
+            state and the content hash immediately before every attempt. Enabling the API flag does not grant
+            YouTube access; the project must be approved and the channel must grant the write scope.
           </p>
           <p>
             <span className="text-bone">Manual path.</span> Copy the approved post, publish it yourself, then

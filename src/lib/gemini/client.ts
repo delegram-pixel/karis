@@ -1,6 +1,7 @@
 import "server-only";
 import { GoogleGenAI } from "@google/genai";
 import { env } from "@/lib/config";
+import { AppError } from "@/lib/errors";
 
 let client: GoogleGenAI | null = null;
 
@@ -21,12 +22,12 @@ export type GenerationResult = {
   latencyMs: number;
 };
 
-export class GenerationError extends Error {
+export class GenerationError extends AppError {
   constructor(
-    public code: "NOT_CONFIGURED" | "RATE_LIMITED" | "SAFETY" | "EMPTY" | "UPSTREAM",
+    code: "NOT_CONFIGURED" | "MODEL_UNAVAILABLE" | "RATE_LIMITED" | "SAFETY" | "EMPTY" | "UPSTREAM",
     message: string,
   ) {
-    super(message);
+    super(code, message);
     this.name = "GenerationError";
   }
 }
@@ -50,13 +51,23 @@ export async function generateText(system: string, user: string, temperature = 0
     });
   } catch (error) {
     const raw = error instanceof Error ? error.message : String(error);
+    console.error("[gemini] generation request failed", {
+      model: env.GEMINI_MODEL,
+      detail: raw.slice(0, 240),
+    });
+    if (/404|NOT_FOUND|no longer available|model.{0,40}(?:not found|unavailable)/i.test(raw)) {
+      throw new GenerationError(
+        "MODEL_UNAVAILABLE",
+        `The configured Gemini model (${env.GEMINI_MODEL}) is not available for this API key. Set GEMINI_MODEL to a model available in Google AI Studio.`,
+      );
+    }
     if (/429|RESOURCE_EXHAUSTED|quota/i.test(raw)) {
-      throw new GenerationError("RATE_LIMITED", "Gemini is rate-limiting requests. Retrying shortly.");
+      throw new GenerationError("RATE_LIMITED", "Gemini is rate-limiting requests. Try again later.");
     }
     if (/401|403|API key/i.test(raw)) {
       throw new GenerationError("NOT_CONFIGURED", "Gemini rejected our credentials.");
     }
-    throw new GenerationError("UPSTREAM", `Gemini request failed: ${raw.slice(0, 240)}`);
+    throw new GenerationError("UPSTREAM", "Gemini could not complete generation. Check the API key and configured model, then try again.");
   }
 
   const text = (response.text ?? "").trim();

@@ -5,6 +5,7 @@ const AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const API = "https://www.googleapis.com/youtube/v3";
 
+export const COMMUNITY_POSTS_WRITE_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl";
 export const BASE_SCOPES = ["openid", "email", "https://www.googleapis.com/auth/youtube.readonly"];
 
 export type GoogleTokens = {

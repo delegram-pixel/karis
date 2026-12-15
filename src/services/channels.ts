@@ -7,6 +7,7 @@ import {
   fetchMyChannel,
   refreshTokens,
   revokeToken,
+  COMMUNITY_POSTS_WRITE_SCOPE,
   type GoogleTokens,
 } from "@/lib/youtube/oauth";
 import { audit } from "@/services/audit";
@@ -296,8 +297,14 @@ async function markNeedsReconnect(userId: string, channelId: string) {
 }
 
 /** Whether the connected grant allows community post creation. */
+export function hasCommunityPostsWriteScope(scope?: string | null) {
+  return scope?.split(/\s+/).includes(COMMUNITY_POSTS_WRITE_SCOPE) ?? false;
+}
+
 export function channelCanPublish(channel: { status: string; scope?: string | null }) {
-  if (channel.status !== "CONNECTED") return false;
-  if (!env.youtubeCommunityPostsEnabled) return false;
-  return Boolean(channel.scope?.includes("youtube.force-ssl") || channel.scope?.includes("youtube"));
+  return (
+    channel.status === "CONNECTED" &&
+    env.youtubeCommunityPostsEnabled &&
+    hasCommunityPostsWriteScope(channel.scope)
+  );
 }
